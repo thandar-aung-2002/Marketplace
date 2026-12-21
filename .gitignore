@@ -1,0 +1,135 @@
+############################
+# .NET build and IDE output
+############################
+[Bb]in/
+[Oo]bj/
+out/
+artifacts/
+TestResults/
+coverage/
+Coverage/
+*.trx
+*.coverage
+*.coveragexml
+*.received.*
+
+############################
+# Visual Studio personal state
+############################
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.vspscc
+*.vssscc
+_ReSharper.*/
+*.DotSettings.user
+
+############################
+# Visual Studio Code personal state
+# Keep shared workspace task configuration.
+############################
+.vscode/*
+!.vscode/tasks.json
+
+############################
+# JetBrains personal state
+############################
+.idea/
+*.iml
+
+############################
+# NuGet-generated/local package artifacts
+# .nuget/ and NuGet configuration are not ignored.
+############################
+[Pp]ackages/
+**/[Pp]ackages/*
+*.nupkg
+*.snupkg
+
+############################
+# Local environment variables
+############################
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+
+############################
+# ASP.NET configuration
+# Development/local configuration is ignored because it commonly contains
+# machine or developer-specific values.
+# Staging/Production files are not automatically ignored:
+# review their contents and never commit real credentials.
+############################
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.Local.json
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.*.Local.json
+
+!appsettings.Example.json
+!appsettings.example.json
+!appsettings.Template.json
+!appsettings.template.json
+!**/appsettings.Example.json
+!**/appsettings.example.json
+!**/appsettings.Template.json
+!**/appsettings.template.json
+
+############################
+# User Secrets copies and credential-like repository files
+############################
+**/secrets.json
+**/UserSecrets/
+**/*-user-secrets*.json
+**/*_user_secrets*.json
+**/*credentials*.json
+**/*credentials*.xml
+**/*credentials*.config
+
+############################
+# Certificates and private keys
+############################
+*.pfx
+*.p12
+*.key
+*.key.pem
+*.private.pem
+*private-key*
+id_rsa
+id_ed25519
+*.keystore
+
+############################
+# Logs and temporary files
+############################
+*.log
+logs/
+Log/
+[Tt]emp/
+tmp/
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+*~
+*.swp
+*.swo
+*.stackdump
+core
+core.*
+
+############################
+# OS metadata
+############################
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Marketplace: Validate Harness",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "& (Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe') -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path (Get-Location).Path 'scripts\\Validate-Harness.ps1'); $validatorExit = $LASTEXITCODE; Write-Output ('Validator original exit code: ' + $validatorExit); if ($validatorExit -eq 0) { exit 0 }; if ($validatorExit -eq 2) { Write-Output 'Task status: completed (warnings)'; exit 0 }; if ($validatorExit -eq 1) { Write-Output 'Task status: failed (hard failure)'; exit 1 }; if ($validatorExit -eq 3) { Write-Output 'Task status: failed (incomplete validation)'; exit 3 }; exit $validatorExit"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "echo": true,
+        "focus": false,
+        "panel": "dedicated",
+        "clear": false
+      },
+      "problemMatcher": []
+    }
+  ]
+}

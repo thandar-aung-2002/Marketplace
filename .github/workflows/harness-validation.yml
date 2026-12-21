@@ -1,0 +1,73 @@
+name: Marketplace Harness Validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-harness:
+    name: Validate Marketplace Harness
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run Marketplace Harness validator
+        shell: powershell
+        run: |
+          $validatorExit = $null
+          $validator = Join-Path $env:GITHUB_WORKSPACE 'scripts\Validate-Harness.ps1'
+
+          if (-not (Test-Path -LiteralPath $validator -PathType Leaf)) {
+            Write-Host "::error::Harness validator not found: $validator"
+            exit 3
+          }
+
+          $windowsPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+
+          try {
+            & $windowsPowerShell `
+              -NoProfile `
+              -ExecutionPolicy RemoteSigned `
+              -File $validator
+            $validatorExit = $LASTEXITCODE
+          }
+          catch {
+            Write-Host "::error::Failed to launch the nested Windows PowerShell process: $($_.Exception.Message)"
+            exit 3
+          }
+
+          if ($null -eq $validatorExit) {
+            Write-Host "::error::Nested Windows PowerShell did not return an available exit code."
+            exit 3
+          }
+
+          Write-Host ("Validator original exit code: {0}" -f $validatorExit)
+
+          switch ($validatorExit) {
+            0 {
+              exit 0
+            }
+            1 {
+              Write-Host "::error::Harness validation failed (hard failure, exit code 1)"
+              exit 1
+            }
+            2 {
+              Write-Host "::warning::Harness validation passed with warnings (exit code 2)"
+              exit 0
+            }
+            3 {
+              Write-Host "::error::Harness validation is incomplete (exit code 3)"
+              exit 3
+            }
+            default {
+              Write-Host "::error::Harness validator returned unexpected exit code $validatorExit"
+              exit 3
+            }
+          }

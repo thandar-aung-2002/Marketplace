@@ -4,11 +4,12 @@
     {
       "label": "Marketplace: Validate Harness",
       "type": "process",
-      "command": "powershell.exe",
+      "command": "pwsh",
       "args": [
         "-NoProfile",
         "-Command",
-        "& (Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe') -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path (Get-Location).Path 'scripts\\Validate-Harness.ps1'); $validatorExit = $LASTEXITCODE; Write-Output ('Validator original exit code: ' + $validatorExit); if ($validatorExit -eq 0) { exit 0 }; if ($validatorExit -eq 2) { Write-Output 'Task status: completed (warnings)'; exit 0 }; if ($validatorExit -eq 1) { Write-Output 'Task status: failed (hard failure)'; exit 1 }; if ($validatorExit -eq 3) { Write-Output 'Task status: failed (incomplete validation)'; exit 3 }; exit $validatorExit"
+        "& { $workspace = $args[0]; Set-Location -LiteralPath $workspace; $validator = Join-Path -Path $workspace -ChildPath 'scripts/Validate-Harness.ps1'; & pwsh -NoProfile -File $validator; $exitCode = $LASTEXITCODE; switch ($exitCode) { 0 { Write-Host 'Harness validation passed.' } 2 { Write-Warning 'Harness validation passed with warnings (validator exit code 2).' } 1 { Write-Error 'Harness validation failed (validator exit code 1).' } 3 { Write-Error 'Harness validation failed; validation is incomplete (validator exit code 3).' } default { Write-Error ('Harness validator returned unexpected exit code ' + [string]$exitCode + '.') } }; if ($exitCode -eq 0 -or $exitCode -eq 2) { exit 0 }; exit 1 }",
+        "${workspaceFolder}"
       ],
       "options": {
         "cwd": "${workspaceFolder}"

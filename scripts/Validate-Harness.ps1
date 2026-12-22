@@ -19,11 +19,44 @@ function Add-Information([string]$Message) {
     $script:information.Add($Message) | Out-Null
 }
 
+function Join-RepositoryPath([string]$Root, [string]$RelativePath) {
+    if ([string]::IsNullOrWhiteSpace($Root)) {
+        throw 'Repository root must not be empty.'
+    }
+    if ([string]::IsNullOrWhiteSpace($RelativePath)) {
+        throw 'Repository-relative path must not be empty.'
+    }
+    if ($RelativePath.Contains('\')) {
+        throw "Repository-relative path must use '/' separators: $RelativePath"
+    }
+    if ($RelativePath -match '^[A-Za-z]:' -or
+        $RelativePath.StartsWith('/') -or
+        $RelativePath.EndsWith('/') -or
+        $RelativePath -match '(^|/)\.{1,2}(/|$)') {
+        throw "Repository-relative path is not canonical: $RelativePath"
+    }
+
+    $components = $RelativePath -split '/'
+    if ($components.Count -eq 0) {
+        throw "Repository-relative path is not canonical: $RelativePath"
+    }
+
+    $path = [IO.Path]::GetFullPath($Root)
+    foreach ($component in $components) {
+        if ([string]::IsNullOrWhiteSpace($component) -or $component -eq '.' -or $component -eq '..') {
+            throw "Repository-relative path is not canonical: $RelativePath"
+        }
+        $path = Join-Path -Path $path -ChildPath $component
+    }
+
+    return [IO.Path]::GetFullPath($path)
+}
+
 function Test-MarketplaceRoot([string]$Path) {
     return (
         [IO.Directory]::Exists($Path) -and
-        [IO.Directory]::Exists((Join-Path $Path '.github')) -and
-        [IO.Directory]::Exists((Join-Path $Path 'docs'))
+        [IO.Directory]::Exists((Join-RepositoryPath $Path '.github')) -and
+        [IO.Directory]::Exists((Join-RepositoryPath $Path 'docs'))
     )
 }
 
@@ -59,43 +92,43 @@ if (-not $root) {
 }
 
 $requiredFiles = @(
-    '.github\copilot-instructions.md',
-    '.github\agents\planning.agent.md',
-    '.github\agents\implementation.agent.md',
-    '.github\agents\code-review.agent.md',
-    '.github\skills\clean-architecture-development\SKILL.md',
-    '.github\skills\ef-core-sql-server\SKILL.md',
-    '.github\skills\business-requirements-adr-compliance\SKILL.md',
-    '.github\skills\testing-and-verification\SKILL.md',
-    'docs\01-business-requirements.md',
-    'docs\02-system-architecture.md',
-    'docs\03-database-design.md',
-    'docs\04-coding-standards.md',
-    'docs\05-development-workflow.md',
-    'docs\Decisions\ADR-001-store-ownership.md',
-    'docs\Decisions\ADR-002-multi-store-order-architecture.md',
-    'docs\Decisions\ADR-003-inventory-and-stock-management.md'
+    '.github/copilot-instructions.md',
+    '.github/agents/planning.agent.md',
+    '.github/agents/implementation.agent.md',
+    '.github/agents/code-review.agent.md',
+    '.github/skills/clean-architecture-development/SKILL.md',
+    '.github/skills/ef-core-sql-server/SKILL.md',
+    '.github/skills/business-requirements-adr-compliance/SKILL.md',
+    '.github/skills/testing-and-verification/SKILL.md',
+    'docs/01-business-requirements.md',
+    'docs/02-system-architecture.md',
+    'docs/03-database-design.md',
+    'docs/04-coding-standards.md',
+    'docs/05-development-workflow.md',
+    'docs/Decisions/ADR-001-store-ownership.md',
+    'docs/Decisions/ADR-002-multi-store-order-architecture.md',
+    'docs/Decisions/ADR-003-inventory-and-stock-management.md'
 )
 
 $requiredDirectories = @(
     '.github',
-    '.github\agents',
-    '.github\skills',
+    '.github/agents',
+    '.github/skills',
     'docs',
-    'docs\Decisions',
+    'docs/Decisions',
     'src',
     'tests'
 )
 
 foreach ($relative in $requiredFiles) {
-    $path = Join-Path $root $relative
+    $path = Join-RepositoryPath $root $relative
     if (-not [IO.File]::Exists($path)) {
         Add-Failure ("Required file missing: $relative")
     }
 }
 
 foreach ($relative in $requiredDirectories) {
-    $path = Join-Path $root $relative
+    $path = Join-RepositoryPath $root $relative
     if (-not [IO.Directory]::Exists($path)) {
         Add-Failure ("Required directory missing: $relative")
     }
@@ -208,7 +241,7 @@ function Test-StringArrayEqual([string[]]$Actual, [string[]]$Expected) {
 
 $agentSpecs = @(
     @{
-        Relative = '.github\agents\planning.agent.md'
+        Relative = '.github/agents/planning.agent.md'
         Name = 'planning'
         Tools = @('read','search')
         RequiredSkills = @(
@@ -219,7 +252,7 @@ $agentSpecs = @(
         )
     },
     @{
-        Relative = '.github\agents\implementation.agent.md'
+        Relative = '.github/agents/implementation.agent.md'
         Name = 'implementation'
         Tools = @('read','search','edit','execute')
         RequiredSkills = @(
@@ -230,7 +263,7 @@ $agentSpecs = @(
         )
     },
     @{
-        Relative = '.github\agents\code-review.agent.md'
+        Relative = '.github/agents/code-review.agent.md'
         Name = 'code-review'
         Tools = @('read','search')
         RequiredSkills = @(
@@ -243,7 +276,7 @@ $agentSpecs = @(
 )
 
 foreach ($spec in $agentSpecs) {
-    $path = Join-Path $root $spec.Relative
+    $path = Join-RepositoryPath $root $spec.Relative
     $text = Get-TextFile $path $spec.Relative
     if ($null -eq $text) {
         continue
@@ -295,14 +328,14 @@ foreach ($spec in $agentSpecs) {
 }
 
 $skillSpecs = @(
-    @{ Relative = '.github\skills\clean-architecture-development\SKILL.md'; Name = 'clean-architecture-development' },
-    @{ Relative = '.github\skills\ef-core-sql-server\SKILL.md'; Name = 'ef-core-sql-server' },
-    @{ Relative = '.github\skills\business-requirements-adr-compliance\SKILL.md'; Name = 'business-requirements-adr-compliance' },
-    @{ Relative = '.github\skills\testing-and-verification\SKILL.md'; Name = 'testing-and-verification' }
+    @{ Relative = '.github/skills/clean-architecture-development/SKILL.md'; Name = 'clean-architecture-development' },
+    @{ Relative = '.github/skills/ef-core-sql-server/SKILL.md'; Name = 'ef-core-sql-server' },
+    @{ Relative = '.github/skills/business-requirements-adr-compliance/SKILL.md'; Name = 'business-requirements-adr-compliance' },
+    @{ Relative = '.github/skills/testing-and-verification/SKILL.md'; Name = 'testing-and-verification' }
 )
 
 foreach ($spec in $skillSpecs) {
-    $path = Join-Path $root $spec.Relative
+    $path = Join-RepositoryPath $root $spec.Relative
     $text = Get-TextFile $path $spec.Relative
     if ($null -eq $text) {
         continue
@@ -331,7 +364,7 @@ foreach ($spec in $skillSpecs) {
 }
 
 foreach ($agentSpec in $agentSpecs) {
-    $path = Join-Path $root $agentSpec.Relative
+    $path = Join-RepositoryPath $root $agentSpec.Relative
     $text = Get-TextFile $path $agentSpec.Relative
     if ($null -eq $text) {
         continue
@@ -343,16 +376,17 @@ foreach ($agentSpec in $agentSpecs) {
     }
 }
 
-$instructionsPath = Join-Path $root '.github\copilot-instructions.md'
-$instructionsText = Get-TextFile $instructionsPath '.github\copilot-instructions.md'
+$instructionsRelativePath = '.github/copilot-instructions.md'
+$instructionsPath = Join-RepositoryPath $root $instructionsRelativePath
+$instructionsText = Get-TextFile $instructionsPath $instructionsRelativePath
 if ($null -ne $instructionsText) {
     $instructionMatches = [regex]::Matches(
         $instructionsText,
         '\.github/skills/[A-Za-z0-9_-]+/SKILL\.md'
     )
     foreach ($instructionMatch in $instructionMatches) {
-        $relativeSkillPath = $instructionMatch.Value.Replace('/', '\')
-        $skillPath = Join-Path $root $relativeSkillPath
+        $relativeSkillPath = $instructionMatch.Value
+        $skillPath = Join-RepositoryPath $root $relativeSkillPath
         if (-not [IO.File]::Exists($skillPath)) {
             Add-Failure ("`.github/copilot-instructions.md`: referenced skill file missing: $($instructionMatch.Value)")
         }
@@ -360,13 +394,13 @@ if ($null -ne $instructionsText) {
 }
 
 $adrPaths = @(
-    'docs\Decisions\ADR-001-store-ownership.md',
-    'docs\Decisions\ADR-002-multi-store-order-architecture.md',
-    'docs\Decisions\ADR-003-inventory-and-stock-management.md'
+    'docs/Decisions/ADR-001-store-ownership.md',
+    'docs/Decisions/ADR-002-multi-store-order-architecture.md',
+    'docs/Decisions/ADR-003-inventory-and-stock-management.md'
 )
 
 foreach ($relative in $adrPaths) {
-    $path = Join-Path $root $relative
+    $path = Join-RepositoryPath $root $relative
     $text = Get-TextFile $path $relative
     if ($null -eq $text) {
         continue
@@ -389,21 +423,21 @@ foreach ($relative in $adrPaths) {
 }
 
 $requiredDocs = @(
-    'docs\01-business-requirements.md',
-    'docs\02-system-architecture.md',
-    'docs\03-database-design.md',
-    'docs\04-coding-standards.md',
-    'docs\05-development-workflow.md'
+    'docs/01-business-requirements.md',
+    'docs/02-system-architecture.md',
+    'docs/03-database-design.md',
+    'docs/04-coding-standards.md',
+    'docs/05-development-workflow.md'
 )
 
 foreach ($relative in $requiredDocs) {
-    $path = Join-Path $root $relative
+    $path = Join-RepositoryPath $root $relative
     $text = Get-TextFile $path $relative
     if ($null -eq $text) {
         continue
     }
     if ([string]::IsNullOrWhiteSpace($text)) {
-        if ($relative -match 'docs\\0[345]-') {
+        if ($relative -match 'docs/0[345]-') {
             Add-Warning ("$relative is empty.")
         }
         else {
@@ -413,7 +447,7 @@ foreach ($relative in $requiredDocs) {
 }
 
 foreach ($relative in @('src', 'tests')) {
-    $path = Join-Path $root $relative
+    $path = Join-RepositoryPath $root $relative
     if ([IO.Directory]::Exists($path)) {
         $entries = @(Get-ChildItem -LiteralPath $path -Force -ErrorAction Stop)
         if ($entries.Count -eq 0) {

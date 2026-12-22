@@ -9,8 +9,13 @@ permissions:
 
 jobs:
   validate-harness:
-    name: Validate Marketplace Harness
-    runs-on: windows-latest
+    name: Validate Marketplace Harness (${{ matrix.os }})
+    strategy:
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout repository
@@ -19,32 +24,26 @@ jobs:
           persist-credentials: false
 
       - name: Run Marketplace Harness validator
-        shell: powershell
+        shell: pwsh
         run: |
-          $validatorExit = $null
-          $validator = Join-Path $env:GITHUB_WORKSPACE 'scripts\Validate-Harness.ps1'
+          $validator = Join-Path $env:GITHUB_WORKSPACE 'scripts/Validate-Harness.ps1'
 
           if (-not (Test-Path -LiteralPath $validator -PathType Leaf)) {
             Write-Host "::error::Harness validator not found: $validator"
             exit 3
           }
 
-          $windowsPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-
           try {
-            & $windowsPowerShell `
-              -NoProfile `
-              -ExecutionPolicy RemoteSigned `
-              -File $validator
+            & pwsh -NoProfile -File $validator
             $validatorExit = $LASTEXITCODE
           }
           catch {
-            Write-Host "::error::Failed to launch the nested Windows PowerShell process: $($_.Exception.Message)"
+            Write-Host "::error::Failed to launch the nested PowerShell 7 process: $($_.Exception.Message)"
             exit 3
           }
 
           if ($null -eq $validatorExit) {
-            Write-Host "::error::Nested Windows PowerShell did not return an available exit code."
+            Write-Host "::error::Nested PowerShell 7 did not return an available exit code."
             exit 3
           }
 
